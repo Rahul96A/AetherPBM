@@ -1,0 +1,139 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================
+   AETHERPBM — PREMIUM ENTERPRISE HEALTHCARE UI
+   ============================================ */
+
+:root {
+  --aether-primary: #0f766e;
+  --aether-navy: #0f172a;
+  --aether-teal: #0f766e;
+  --aether-success: #059669;
+  --aether-warning: #d97706;
+  --aether-danger: #dc2626;
+}
+
+.dark {
+  --aether-primary: #14b8a6;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Professional Data Tables */
+.aether-table .MuiDataGrid-root {
+  font-size: 13.5px;
+}
+
+/* KPI Cards */
+.kpi-card {
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1), 
+              box-shadow 0.2s cubic-bezier(0.4, 0.0, 0.2, 1);
+}
+.kpi-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 15px -3px rgb(15 23 42 / 0.1), 0 4px 6px -4px rgb(15 23 42 / 0.1);
+}
+
+/* Role Badge */
+.role-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+/* AI Assistant */
+.ai-assistant {
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
+}
+
+/* Status Pills */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+.status-approved { background: #d1fae5; color: #065f46; }
+.status-denied { background: #fee2e2; color: #991b1b; }
+.status-pending { background: #fef3c7; color: #92400e; }
+.status-processing { background: #dbeafe; color: #1e40af; }
+
+/* Formulary Tiers */
+.tier-PREFERRED_GENERIC { background: #d1fae5; color: #065f46; }
+.tier-GENERIC { background: #a7f3d0; color: #064e3b; }
+.tier-PREFERRED_BRAND { background: #bfdbfe; color: #1e40af; }
+.tier-NON_PREFERRED { background: #fed7aa; color: #9a3412; }
+.tier-SPECIALTY { background: #e0e7ff; color: #3730a3; }
+
+/* Executive Dashboard Charts */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: #e2e8f0;
+}
+
+/* Modern Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background-color: #94a3b8;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: #64748b;
+}
+
+/* Premium Buttons */
+.aether-btn-primary {
+  background: linear-gradient(135deg, #0f766e 0%, #134e4b 100%);
+  color: white;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+.aether-btn-primary:hover {
+  background: linear-gradient(135deg, #115e59 0%, #0f4c47 100%);
+  box-shadow: 0 4px 12px -2px rgb(15 118 110 / 0.3);
+}
+
+/* Digital Member Card */
+.member-card {
+  background: linear-gradient(145deg, #0f172a 0%, #1e293b 100%);
+  color: white;
+  border-radius: 16px;
+  position: relative;
+  overflow: hidden;
+}
+.member-card::before {
+  content: '';
+  position: absolute;
+  top: -50%;
+  right: -50%;
+  width: 80%;
+  height: 80%;
+  background: radial-gradient(circle, rgba(20,184,166,0.15) 0%, transparent 70%);
+}
+
+/* Live pulse for real-time indicators */
+.live-dot {
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* Command Center */
+.command-center-header {
+  background: linear-gradient(to right, #0f172a, #1e293b);
+  color: white;
+}

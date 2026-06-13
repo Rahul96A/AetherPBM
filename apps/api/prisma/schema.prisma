@@ -1,0 +1,262 @@
+// AetherPBM - Full Production Prisma Schema
+// Mirrors the detailed design in docs/04-DATABASE_DESIGN.md
+// Multi-tenant, partitioned-ready, HIPAA-grade
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Tenant {
+  id             String   @id @default(uuid())
+  name           String
+  slug           String   @unique
+  type           String   // HEALTH_PLAN | EMPLOYER | PBM | GOVERNMENT
+  status         String   @default("ACTIVE")
+  branding       Json?
+  config         Json?
+  dataResidency  String   @default("US")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  members       Member[]
+  claims        Claim[]
+  pharmacies    Pharmacy[]
+  formularyVersions FormularyVersion[]
+}
+
+model User {
+  id           String   @id @default(uuid())
+  tenantId     String
+  email        String
+  passwordHash String?
+  fullName     String?
+  role         String
+  attributes   Json?
+  mfaEnabled   Boolean  @default(false)
+  lastLoginAt  DateTime?
+  status       String   @default("ACTIVE")
+  createdAt    DateTime @default(now())
+
+  @@unique([tenantId, email])
+}
+
+model Member {
+  id                String   @id @default(uuid())
+  tenantId          String
+  memberId          String   // External member number
+  firstName         String
+  lastName          String
+  dateOfBirth       DateTime
+  gender            String?
+  email             String?
+  phone             String?
+  address           Json?
+  eligibilityStatus String   @default("ACTIVE")
+  effectiveDate     DateTime
+  terminationDate   DateTime?
+
+  tenant            Tenant   @relation(fields: [tenantId], references: [id])
+  claims            Claim[]
+  benefits          MemberBenefit[]
+  priorAuths        PriorAuthorization[]
+
+  @@unique([tenantId, memberId])
+  @@index([tenantId, lastName])
+}
+
+model MemberBenefit {
+  id                String   @id @default(uuid())
+  tenantId          String
+  memberId          String
+  planId            String
+  groupNumber       String?
+  deductible        Decimal
+  oopMax            Decimal
+  currentDeductible Decimal  @default(0)
+  currentOop        Decimal  @default(0)
+  phase             String   // DEDUCTIBLE | INITIAL | GAP | CATASTROPHIC
+  effectiveFrom     DateTime
+  effectiveTo       DateTime?
+  version           Int      @default(1)
+
+  member            Member   @relation(fields: [memberId], references: [id])
+}
+
+model Pharmacy {
+  id              String   @id @default(uuid())
+  tenantId        String?
+  npi             String   @unique
+  name            String
+  type            String   // RETAIL | MAIL | SPECIALTY | 340B
+  address         Json
+  geo             String?  // PostGIS geography in real usage
+  phone           String?
+  status          String   @default("ACTIVE")
+  performanceScore Decimal?
+  credentialedAt  DateTime?
+  createdAt       DateTime @default(now())
+
+  claims          Claim[]
+  contracts       PharmacyContract[]
+}
+
+model PharmacyContract {
+  id            String   @id @default(uuid())
+  tenantId      String
+  pharmacyId    String
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  rateCard      Json     // { generic: 0.15, brand: 0.22, ... }
+  status        String
+
+  pharmacy      Pharmacy @relation(fields: [pharmacyId], references: [id])
+}
+
+model Drug {
+  id           String  @id @default(uuid())
+  ndc          String  @unique
+  rxcui        String?
+  name         String
+  genericName  String?
+  strength     String?
+  dosageForm   String?
+  manufacturer String?
+  isBrand      Boolean
+  isSpecialty  Boolean @default(false)
+  deaSchedule  String?
+
+  claims       Claim[]
+  formularyEntries FormularyEntry[]
+}
+
+model FormularyVersion {
+  id            String   @id @default(uuid())
+  tenantId      String
+  version       Int
+  name          String?
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  status        String   @default("DRAFT")
+
+  tenant        Tenant   @relation(fields: [tenantId], references: [id])
+  entries       FormularyEntry[]
+
+  @@unique([tenantId, version])
+}
+
+model FormularyEntry {
+  id                   String   @id @default(uuid())
+  tenantId             String
+  formularyVersionId   String
+  drugId               String
+  tier                 String   // PREFERRED_GENERIC | GENERIC | PREFERRED_BRAND | NON_PREFERRED | SPECIALTY
+  copay                Decimal?
+  coinsurance          Decimal?
+  priorAuthRequired    Boolean  @default(false)
+  quantityLimit        Json?
+  stepTherapy          Json?
+  preferredAlternatives Json?   // array of drug ids
+  clinicalCriteria     Json?
+
+  version              FormularyVersion @relation(fields: [formularyVersionId], references: [id])
+  drug                 Drug             @relation(fields: [drugId], references: [id])
+}
+
+model Prescription {
+  id              String   @id @default(uuid())
+  tenantId        String
+  memberId        String
+  providerId      String?
+  drugId          String
+  quantity        Decimal
+  daysSupply      Int
+  status          String   @default("RECEIVED")
+  writtenDate     DateTime?
+  createdAt       DateTime @default(now())
+
+  claims          Claim[]
+}
+
+model Claim {
+  id                String    @id @default(uuid())
+  tenantId          String
+  claimNumber       String    @unique
+  prescriptionId    String?
+  memberId          String
+  pharmacyId        String?
+  providerId        String?
+  drugId            String
+  dateOfService     DateTime
+  quantity          Decimal
+  daysSupply        Int
+  billedAmount      Decimal
+  allowedAmount     Decimal?
+  planPaid          Decimal?
+  memberPaid        Decimal?
+  copay             Decimal?
+  coinsurance       Decimal?
+  deductibleApplied Decimal?
+  status            String    // APPROVED | DENIED | REJECTED | PENDED | REVERSED
+  rejectCodes       String[]
+  adjudicationReason String?
+  fraudScore        Decimal?
+  fraudFlags        Json?
+  adjudicatedAt     DateTime?
+
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  tenant            Tenant    @relation(fields: [tenantId], references: [id])
+  member            Member    @relation(fields: [memberId], references: [id])
+  pharmacy          Pharmacy? @relation(fields: [pharmacyId], references: [id])
+  drug              Drug      @relation(fields: [drugId], references: [id])
+  prescription      Prescription? @relation(fields: [prescriptionId], references: [id])
+}
+
+model PriorAuthorization {
+  id            String   @id @default(uuid())
+  tenantId      String
+  memberId      String
+  drugId        String?
+  status        String   @default("SUBMITTED") // SUBMITTED | IN_REVIEW | APPROVED | DENIED | APPEALED
+  clinicalNotes String?
+  decisionNotes String?
+  decisionAt    DateTime?
+  slaDueAt      DateTime
+  createdAt     DateTime @default(now())
+
+  member        Member   @relation(fields: [memberId], references: [id])
+}
+
+model AuditEvent {
+  id            String   @id @default(uuid())
+  tenantId      String
+  actorId       String?
+  actorType     String?
+  action        String
+  resourceType  String?
+  resourceId    String?
+  before        Json?
+  after         Json?
+  ipAddress     String?
+  userAgent     String?
+  occurredAt    DateTime @default(now())
+  hash          String   // Chain hash for immutability
+}
+
+model AiInsight {
+  id            String   @id @default(uuid())
+  tenantId      String?
+  entityType    String   // CLAIM | MEMBER | PHARMACY
+  entityId      String?
+  insightType   String   // FWA_SCORE | ADHERENCE_RISK | COST_OPPORTUNITY
+  score         Decimal?
+  explanation   Json?
+  modelVersion  String?
+  createdAt     DateTime @default(now())
+}

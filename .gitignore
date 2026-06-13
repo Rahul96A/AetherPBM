@@ -1,0 +1,74 @@
+# AetherPBM - Comprehensive .gitignore for Enterprise Monorepo
+
+# Dependencies
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+apps/*/dist
+packages/*/dist
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+*.env
+secrets/
+*.pem
+*.key
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+
+# Misc
+.cache/
+.temp/
+tmp/
+
+# Docker volumes (local only)
+pgdata/
+redisdata/
+
+# Prisma (generated client is fine to commit sometimes, but migrations history ok)
+# We commit the schema, but can ignore generated if wanted
+
+# Large assets (if any)
+*.zip
+*.tar.gz
+
+# IDE specific
+*.sublime-project
+*.sublime-workspace
+
+# Windows specific
+*.exe
+*.dll
+nul
+
+# Keep the docs and source!
+# Everything under docs/, infrastructure/ (except local), scripts/ etc. should be included.
